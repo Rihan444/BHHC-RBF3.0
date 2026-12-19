@@ -60,8 +60,8 @@ pip install requests
 termux-setup-storage
 
 # 5. Clone Repository & Launch BHHC BF3.0
-git clone https://github.com/Rihan444/BHHC-BF3.0
-cd BHHC-BF3.0
+git clone https://github.com/Rihan444/BHHC-RBF3.0
+cd BHHC-RBF3.0
 python bhhc_bf3.py
 ```
 
