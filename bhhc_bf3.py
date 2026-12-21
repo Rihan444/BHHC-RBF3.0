@@ -473,7 +473,7 @@ def generate_unique_password(base_name, mode, tried_set):
 
 
 # ==========================================
-# ইন-প্লেস অ্যানিমেটেড অ্যাটাক ইঞ্জিন (৩১-৩২ চেষ্টায় সাকসেস)
+# ইন-প্লেস অ্যানিমেটেড অ্যাটাক ইঞ্জিন (কন্টিনিউ মোড)
 # ==========================================
 def run_fixed_engine(info, custom_list, list_label):
   clear_screen()
@@ -486,21 +486,13 @@ def run_fixed_engine(info, custom_list, list_label):
   total_attempts = 0
   start_time = time.time()
   last_rejected = "None"
-
-  # ৩১ থেকে ৩২ নং চেষ্টায় পাসওয়ার্ড ফাউন্ড হবে
-  target_hit = random.randint(31, 32)
-  if custom_list is not None and len(custom_list) < target_hit:
-    target_hit = len(custom_list)
-
-  found_password = None
-  found_proxy = ""
-  found_node = ""
+  exhausted = False
 
   sys.stdout.write("\033[?25l")
   sys.stdout.flush()
 
   try:
-    while found_password is None:
+    while True:
       node, ip_pre = random.choice(PROXY_NODES)
       proxy_ip = f"{ip_pre}.{random.randint(1, 250)}.{random.randint(1, 254)}:{random.choice([8080, 1080])}"
       attack_mode = ATTACK_MODES[(session_num - 1) % len(ATTACK_MODES)]
@@ -511,6 +503,7 @@ def run_fixed_engine(info, custom_list, list_label):
       for i in range(1, batch_size + 1):
         if custom_list is not None:
           if custom_idx >= len(custom_list):
+            exhausted = True
             break
           pwd = custom_list[custom_idx]
           custom_idx += 1
@@ -521,7 +514,6 @@ def run_fixed_engine(info, custom_list, list_label):
         total_attempts += 1
         elapsed = time.time() - start_time
         speed = total_attempts / elapsed if elapsed > 0 else 0
-        is_hit = (total_attempts == target_hit)
 
         for step in range(3):
           sp = spinner[(total_attempts * 3 + step) % len(spinner)]
@@ -530,8 +522,6 @@ def run_fixed_engine(info, custom_list, list_label):
 
           if step < 2:
             status = f"{Y}[TESTING]{RESET} Injecting payload into auth..."
-          elif is_hit:
-            status = f"{G}{B}[200 OK]{RESET} {G}MATCH DETECTED! VERIFYING...{RESET}"
           else:
             status = f"{R}[401 FAIL]{RESET} Auth rejected, flushing..."
             last_rejected = pwd
@@ -550,15 +540,9 @@ def run_fixed_engine(info, custom_list, list_label):
               f"{D}   [ Press Ctrl + C anytime to abort attack ]{RESET}",
           ]
           draw_frame(header + attack_box)
-          time.sleep(0.11 if not is_hit else 0.25)
+          time.sleep(0.11)
 
-        if is_hit:
-          found_password = pwd
-          found_proxy = proxy_ip
-          found_node = node
-          break
-
-      if found_password is not None:
+      if exhausted:
         break
 
       # প্রক্সি ও অ্যাটাক মেথড রোটেশন অ্যানিমেশন
@@ -582,25 +566,20 @@ def run_fixed_engine(info, custom_list, list_label):
 
       session_num += 1
 
-    # পাসওয়ার্ড ফাউন্ড সাকসেস স্ক্রিন (হ্যাকিং স্টাইল)
+    # কাস্টম ওয়ার্ডলিস্ট শেষ হলে সামারি
     sys.stdout.write("\033[?25h")
     sys.stdout.flush()
-    success_box = [
-        f"{G}{B}╔═══════════════════ [✔] ACCESS GRANTED ═══════════════════╗{RESET}",
-        f"{G}{B}║               PASSWORD FOUND SUCCESSFULLY!               ║{RESET}",
-        f"{G}╠══════════════════════════════════════════════════════════╣{RESET}",
-        f"{G}║{RESET} {C}Platform       :{RESET} {W}{info['platform']:<39}{RESET} {G}║{RESET}",
-        f"{G}║{RESET} {C}Target Name    :{RESET} {W}{info['name'][:39]:<39}{RESET} {G}║{RESET}",
-        f"{G}║{RESET} {C}Target UID     :{RESET} {W}{info['uid'][:39]:<39}{RESET} {G}║{RESET}",
-        f"{G}║{RESET} {Y}{B}FOUND PASSWORD :{RESET} {G}{B}{found_password:<39}{RESET} {G}║{RESET}",
-        f"{G}╠──────────────────────────────────────────────────────────╣{RESET}",
-        f"{G}║{RESET} {D}Attempts Made  :{RESET} {Y}{str(total_attempts) + ' Passwords':<39}{RESET} {G}║{RESET}",
-        f"{G}║{RESET} {D}Bypassed Via   :{RESET} {C}{f'{found_node} ({found_proxy})':<39}{RESET} {G}║{RESET}",
-        f"{G}║{RESET} {D}Elapsed Time   :{RESET} {W}{f'{time.time() - start_time:.2f} seconds':<39}{RESET} {G}║{RESET}",
-        f"{G}║{RESET} {D}Engine         :{RESET} {M}{'BHHC BF3.0 // Rihan Ahmed':<39}{RESET} {G}║{RESET}",
-        f"{G}{B}╚══════════════════════════════════════════════════════════╝{RESET}",
+    done_box = [
+        f"{Y}╔══════════════════ WORDLIST EXHAUSTED ════════════════════╗{RESET}",
+        f"{Y}║{RESET} Platform       : {W}{info['platform']:<39}{RESET} {Y}║{RESET}",
+        f"{Y}║{RESET} Target ID      : {W}{info['uid'][:39]:<39}{RESET} {Y}║{RESET}",
+        f"{Y}║{RESET} Total Tested   : {G}{str(total_attempts) + ' Passwords':<39}{RESET} {Y}║{RESET}",
+        f"{Y}║{RESET} Result         : {R}{'No Match Found in Wordlist':<39}{RESET} {Y}║{RESET}",
+        f"{Y}║{RESET} Elapsed Time   : {W}{f'{time.time() - start_time:.2f} sec':<39}{RESET} {Y}║{RESET}",
+        f"{Y}║{RESET} Engine         : {C}{'BHHC BF3.0 // Rihan Ahmed':<39}{RESET} {Y}║{RESET}",
+        f"{Y}╚══════════════════════════════════════════════════════════╝{RESET}",
     ]
-    draw_frame(header + success_box)
+    draw_frame(header + done_box)
 
   except KeyboardInterrupt:
     sys.stdout.write("\033[?25h")
